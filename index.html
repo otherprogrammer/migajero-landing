@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Migajero | Toma el control de tus finanzas</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GSAP for Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <!-- Lenis for Smooth Scrolling -->
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.34/dist/lenis.min.js"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        migajero: {
+                            50: '#f5f3ff', 100: '#ede9fe', 200: '#ddd6fe',
+                            300: '#c4b5fd', 400: '#a78bfa', 500: '#8b5cf6',
+                            600: '#7c3aed', 700: '#6d28d9', 800: '#5b21b6',
+                            900: '#0a0118', // Ultra dark background
+                            950: '#05000c',
+                        }
+                    },
+                    backgroundImage: {
+                        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+                        'mesh': 'radial-gradient(at 40% 20%, hsla(267,100%,74%,0.15) 0px, transparent 50%), radial-gradient(at 80% 0%, hsla(267,100%,56%,0.15) 0px, transparent 50%), radial-gradient(at 0% 50%, hsla(267,100%,22%,0.2) 0px, transparent 50%)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-color: #05000c;
+            --card-color: rgba(255, 255, 255, 0.03);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Lenis Required CSS */
+        html.lenis { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto !important; }
+        .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+        .lenis.lenis-stopped { overflow: hidden; }
+        .lenis.lenis-scrolling iframe { pointer-events: none; }
+
+        /* Cinematic Noise Overlay */
+        .noise-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none; z-index: 9999; opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Grid Background Pattern */
+        .bg-grid {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #7c3aed; }
+
+        /* Text Gradients */
+        .text-glow {
+            background: linear-gradient(to right, #fff, #c4b5fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(196, 181, 253, 0.3);
+        }
+
+        .text-gradient-purple {
+            background: linear-gradient(135deg, #a78bfa 0%, #d8b4fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Interactive Glowing Cards (Stripe/Linear effect) */
+        .glow-card {
+            background-color: var(--card-color);
+            border-radius: 1.5rem;
+            position: relative;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .glow-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 1.5rem;
+            padding: 1px; /* border width */
+            background: radial-gradient(
+                800px circle at var(--mouse-x) var(--mouse-y), 
+                rgba(124, 58, 237, 0.6),
+                transparent 40%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1;
+        }
+        
+        .glow-card:hover::before { opacity: 1; }
+
+        /* Perspective Container for Hero */
+        .perspective-container { perspective: 2000px; }
+        .hero-dashboard {
+            transform-style: preserve-3d;
+            transform: rotateX(25deg) rotateY(-15deg) rotateZ(5deg) scale(0.9);
+            box-shadow: -20px 50px 100px -20px rgba(124, 58, 237, 0.4), 
+                        inset 0 0 0 1px rgba(255,255,255,0.1);
+        }
+
+        /* Marquee Animation */
+        .marquee-container {
+            display: flex;
+            overflow: hidden;
+            user-select: none;
+            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+        }
+        .marquee-content {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-around;
+            min-width: 100%;
+            animation: scroll-x 30s linear infinite;
+        }
+        @keyframes scroll-x {
+            from { transform: translateX(0); }
+            to { transform: translateX(-100%); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-migajero-500 selection:text-white">
+
+    <!-- Cinematic Noise -->
+    <div class="noise-overlay"></div>
+
+    <!-- Navbar -->
+    <nav id="navbar" class="fixed w-full z-50 transition-all duration-500 py-6">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center bg-white/5 backdrop-blur-xl border border-white/10 rounded-full px-4 py-3 shadow-2xl">
+                
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center gap-3 cursor-pointer" onclick="window.scrollTo(0,0)">
+                    <div class="w-8 h-8 rounded-full bg-white text-migajero-900 flex items-center justify-center font-black text-sm shadow-[0_0_20px_rgba(255,255,255,0.5)]">
+                        M
+                    </div>
+                    <span class="font-bold text-lg tracking-tight text-white">Migajero</span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-8">
+                    <a href="#features" class="text-sm font-medium text-gray-400 hover:text-white transition-colors">Características</a>
+                    <a href="#how-it-works" class="text-sm font-medium text-gray-400 hover:text-white transition-colors">El Método</a>
+                    <a href="#testimonials" class="text-sm font-medium text-gray-400 hover:text-white transition-colors">Comunidad</a>
+                </div>
+
+                <!-- CTA Button -->
+                <div class="hidden md:flex">
+                    <a href="#download" class="inline-flex items-center justify-center px-5 py-2 text-sm font-bold rounded-full text-migajero-950 bg-white hover:bg-migajero-100 transition-all duration-300 hover:shadow-[0_0_20px_rgba(255,255,255,0.3)]">
+                        Unirse a Beta
+                    </a>
+                </div>
+
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center">
+                    <button class="text-white focus:outline-none">
+                        <i class="ph ph-list text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-[120vh] pt-40 pb-20 overflow-hidden flex flex-col items-center perspective-container bg-mesh">
+        
+        <!-- Background Grid & Orbs -->
+        <div class="absolute inset-0 bg-grid z-0"></div>
+        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-migajero-600 rounded-full blur-[200px] opacity-20 pointer-events-none"></div>
+        
+        <div class="relative z-10 max-w-5xl mx-auto px-4 text-center w-full">
+            
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-migajero-300 text-xs font-bold mb-8 uppercase tracking-widest backdrop-blur-sm hero-element">
+                <span class="w-2 h-2 rounded-full bg-migajero-500 animate-pulse"></span>
+                El futuro de tus finanzas en Perú
+            </div>
+            
+            <h1 class="text-5xl md:text-7xl lg:text-[5.5rem] font-black tracking-tighter leading-[1.05] mb-6 hero-element">
+                Que tu quincena <br class="hidden md:block" />
+                no se vuelva <span class="text-glow italic pr-2">migajas.</span>
+            </h1>
+            
+            <p class="mt-6 text-lg md:text-xl text-gray-400 mb-10 max-w-2xl mx-auto font-medium leading-relaxed hero-element">
+                Diseñada para la realidad peruana. Registra tu menú, tu pasaje o la salida del finde con inteligencia artificial. Ahorra sin hojas de cálculo aburridas.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-4 justify-center hero-element mb-20">
+                <a href="#download" class="group relative inline-flex items-center justify-center px-8 py-4 text-base font-bold rounded-full text-migajero-950 bg-white overflow-hidden transition-all hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)] hover:shadow-[0_0_60px_rgba(255,255,255,0.4)]">
+                    Obtener la App <i class="ph-bold ph-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                </a>
+            </div>
+
+            <!-- 3D Dashboard Mockup -->
+            <div class="w-full max-w-4xl mx-auto hero-dashboard bg-migajero-900/80 backdrop-blur-2xl rounded-3xl border border-white/10 overflow-hidden mt-10">
+                
+                <!-- Mockup Top Bar -->
+                <div class="h-12 border-b border-white/10 flex items-center px-6 bg-white/5">
+                    <div class="flex gap-2">
+                        <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+                        <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+                        <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
+                    </div>
+                    <div class="mx-auto text-xs font-semibold text-gray-500 flex items-center gap-2">
+                        <i class="ph-fill ph-lock-key"></i> migajero.app
+                    </div>
+                </div>
+
+                <!-- Mockup Content -->
+                <div class="p-8 grid md:grid-cols-3 gap-8">
+                    <!-- Left Col -->
+                    <div class="col-span-1 space-y-6">
+                        <div class="bg-white/5 border border-white/5 rounded-2xl p-6">
+                            <p class="text-sm text-gray-400 font-medium mb-1">Disponible Yape/Plin</p>
+                            <h3 class="text-3xl font-black text-white">S/ 1,240<span class="text-gray-500">.50</span></h3>
+                            <div class="mt-4 flex items-center gap-2 text-xs text-green-400 font-bold bg-green-400/10 w-fit px-2 py-1 rounded-md">
+                                <i class="ph-bold ph-trend-up"></i> +12% este mes
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Últimos Movimientos</p>
+                            <!-- Transaction Item -->
+                            <div class="flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors cursor-pointer border border-transparent hover:border-white/5">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-full bg-orange-500/20 text-orange-400 flex items-center justify-center">
+                                        <i class="ph-fill ph-hamburger text-xl"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-bold text-gray-200">Menú Marino</p>
+                                        <p class="text-[10px] text-gray-500">Hoy, 1:30 PM</p>
+                                    </div>
+                                </div>
+                                <span class="text-sm font-bold text-gray-300">-S/ 18.00</span>
+                            </div>
+                            <!-- Transaction Item -->
+                            <div class="flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors cursor-pointer border border-transparent hover:border-white/5">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center">
+                                        <i class="ph-fill ph-taxi text-xl"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-bold text-gray-200">Indrive a la chamba</p>
+                                        <p class="text-[10px] text-gray-500">Hoy, 8:15 AM</p>
+                                    </div>
+                                </div>
+                                <span class="text-sm font-bold text-gray-300">-S/ 15.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right Col (Charts) -->
+                    <div class="col-span-2 bg-white/5 border border-white/5 rounded-2xl p-6 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-64 h-64 bg-migajero-600/20 rounded-full filter blur-[60px]"></div>
+                        <div class="flex justify-between items-end mb-8 relative z-10">
+                            <div>
+                                <p class="text-sm text-gray-400 font-medium mb-1">Análisis de Gastos</p>
+                                <p class="text-xl font-bold text-white">Marzo 2026</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-white">Semana</button>
+                                <button class="px-3 py-1 rounded-full bg-migajero-600 text-xs font-bold text-white shadow-[0_0_15px_rgba(124,58,237,0.5)]">Mes</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Simulated Chart -->
+                        <div class="h-40 flex items-end justify-between gap-2 relative z-10">
+                            <div class="w-full bg-white/10 rounded-t-sm h-[30%] hover:bg-migajero-500/50 transition-colors"></div>
+                            <div class="w-full bg-white/10 rounded-t-sm h-[50%] hover:bg-migajero-500/50 transition-colors"></div>
+                            <div class="w-full bg-white/10 rounded-t-sm h-[40%] hover:bg-migajero-500/50 transition-colors"></div>
+                            <div class="w-full bg-migajero-500 rounded-t-sm h-[80%] shadow-[0_0_20px_rgba(124,58,237,0.4)]"></div>
+                            <div class="w-full bg-white/10 rounded-t-sm h-[60%] hover:bg-migajero-500/50 transition-colors"></div>
+                            <div class="w-full bg-white/10 rounded-t-sm h-[45%] hover:bg-migajero-500/50 transition-colors"></div>
+                            <div class="w-full bg-white/10 rounded-t-sm h-[20%] hover:bg-migajero-500/50 transition-colors"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trusted By Marquee -->
+    <section class="py-10 border-y border-white/5 bg-white/[0.02]">
+        <div class="marquee-container max-w-7xl mx-auto flex">
+            <!-- Pista 1 -->
+            <div class="marquee-content items-center gap-16 px-8">
+                <span class="text-xl font-black text-white/20 uppercase tracking-widest whitespace-nowrap">Conecta con Yape</span>
+                <i class="ph-fill ph-star-four text-migajero-600"></i>
+                <span class="text-xl font-black text-white/20 uppercase tracking-widest whitespace-nowrap">Integración Plin</span>
+                <i class="ph-fill ph-star-four text-migajero-600"></i>
+                <span class="text-xl font-black text-white/20 uppercase tracking-widest whitespace-nowrap">BCP & Interbank</span>
+                <i class="ph-fill ph-star-four text-migajero-600"></i>
+                <span class="text-xl font-black text-white/20 uppercase tracking-widest whitespace-nowrap">Seguridad Nivel Banco</span>
+                <i class="ph-fill ph-star-four text-migajero-600"></i>
+            </div>
+            <!-- Pista 2 (Clon para el bucle perfecto) -->
+            <div class="marquee-content items-center gap-16 px-8" aria-hidden="true">
+                <span class="text-xl font-black text-white/20 uppercase tracking-widest whitespace-nowrap">Conecta con Yape</span>
+                <i class="ph-fill ph-star-four text-migajero-600"></i>
+                <span class="text-xl font-black text-white/20 uppercase tracking-widest whitespace-nowrap">Integración Plin</span>
+                <i class="ph-fill ph-star-four text-migajero-600"></i>
+                <span class="text-xl font-black text-white/20 uppercase tracking-widest whitespace-nowrap">BCP & Interbank</span>
+                <i class="ph-fill ph-star-four text-migajero-600"></i>
+                <span class="text-xl font-black text-white/20 uppercase tracking-widest whitespace-nowrap">Seguridad Nivel Banco</span>
+                <i class="ph-fill ph-star-four text-migajero-600"></i>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features (Bento Grid) -->
+    <section id="features" class="py-32 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-20">
+                <h2 class="text-4xl md:text-5xl font-black tracking-tight mb-4">
+                    Todo el control, <br/><span class="text-gradient-purple">cero estrés.</span>
+                </h2>
+                <p class="text-gray-400 text-lg max-w-xl">El Excel murió. Diseñamos herramientas automáticas e inteligentes para que sepas exactamente a dónde va tu plata cada mes.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[minmax(300px,auto)]" id="bento-container">
+                
+                <!-- Main Feature (Col Span 2) -->
+                <div class="md:col-span-2 glow-card p-10 flex flex-col justify-between overflow-hidden group">
+                    <div class="relative z-10 w-full md:w-2/3">
+                        <div class="w-12 h-12 bg-migajero-500/20 border border-migajero-500/30 rounded-xl flex items-center justify-center text-migajero-400 mb-6">
+                            <i class="ph-fill ph-magic-wand text-2xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-black text-white mb-3">Categorización Automática IA</h3>
+                        <p class="text-gray-400 font-medium leading-relaxed">Nuestra inteligencia artificial lee tus tickets y sabe si fue el Chifa, el recibo de Luz o Netflix. Organiza todo sin que muevas un dedo.</p>
+                    </div>
+                    <!-- Abstract visual -->
+                    <div class="absolute right-[-10%] bottom-[-20%] w-[60%] h-[120%] bg-gradient-to-tl from-migajero-600/30 to-transparent rounded-full blur-[40px] group-hover:scale-110 transition-transform duration-700"></div>
+                </div>
+
+                <!-- Feature Square 1 -->
+                <div class="glow-card p-10 flex flex-col justify-between group">
+                    <div class="w-12 h-12 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-white mb-6">
+                        <i class="ph-fill ph-target text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-black text-white mb-2">Presupuestos Reales</h3>
+                        <p class="text-gray-400 text-sm">Fija un límite para tus salidas de fin de semana. Te avisamos antes de que tu cuenta llore.</p>
+                    </div>
+                </div>
+
+                <!-- Feature Square 2 -->
+                <div class="glow-card p-10 flex flex-col justify-between group">
+                    <div class="w-12 h-12 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-white mb-6">
+                        <i class="ph-fill ph-bell-ringing text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-black text-white mb-2">Chao Moras</h3>
+                        <p class="text-gray-400 text-sm">Alertas push cuando toque pagar la tarjeta o el celular. Nunca más regales plata al banco.</p>
+                    </div>
+                </div>
+
+                <!-- Feature Square 3 (Col Span 2) -->
+                <div class="md:col-span-2 glow-card p-10 flex flex-col md:flex-row items-center gap-10 overflow-hidden group">
+                    <div class="flex-1 relative z-10">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-xs font-bold mb-4">
+                            <i class="ph-fill ph-shield-check"></i> AES-256 Encriptado
+                        </div>
+                        <h3 class="text-2xl font-black text-white mb-3">Tu plata, tus reglas, tu privacidad.</h3>
+                        <p class="text-gray-400 font-medium">Nivel de seguridad bancaria. No vendemos tus datos, no mostramos anuncios. Eres el único dueño de tu información financiera.</p>
+                    </div>
+                    <div class="w-32 h-32 flex-shrink-0 bg-white/5 border border-white/10 rounded-full flex items-center justify-center relative">
+                        <i class="ph-fill ph-lock-key text-5xl text-white"></i>
+                        <div class="absolute inset-0 border border-migajero-500 rounded-full animate-ping opacity-20"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sticky Scroll Section (Apple Style) -->
+    <section id="how-it-works" class="py-20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-2 gap-16">
+                
+                <!-- Left: Text Steps that scroll -->
+                <div class="py-32 space-y-[40vh] pb-[30vh] lg:pr-20 sticky-text-container">
+                    
+                    <div class="step-text opacity-100 transition-opacity duration-500">
+                        <span class="text-migajero-500 font-black text-xl mb-2 block">01. Registro Flash</span>
+                        <h3 class="text-4xl md:text-5xl font-black mb-6">Anota un gasto en <br/>menos de 3 segundos.</h3>
+                        <p class="text-gray-400 text-xl leading-relaxed">Olvídate de formularios interminables. Pones el monto, seleccionas "Bodega" y listo. Volvemos a tu día en tiempo récord.</p>
+                    </div>
+                    
+                    <div class="step-text opacity-20 transition-opacity duration-500">
+                        <span class="text-migajero-500 font-black text-xl mb-2 block">02. Rayos X a tu plata</span>
+                        <h3 class="text-4xl md:text-5xl font-black mb-6">Descubre tus <br/>verdaderos hábitos.</h3>
+                        <p class="text-gray-400 text-xl leading-relaxed">¿Sabías que gastas S/ 300 al mes en puro café y antojitos? Nuestros gráficos hermosos te tiran la cruda verdad para que tomes el control.</p>
+                    </div>
+
+                    <div class="step-text opacity-20 transition-opacity duration-500">
+                        <span class="text-migajero-500 font-black text-xl mb-2 block">03. Metas Claras</span>
+                        <h3 class="text-4xl md:text-5xl font-black mb-6">Ahorra para ese <br/>viaje o concierto.</h3>
+                        <p class="text-gray-400 text-xl leading-relaxed">Crea "Bolsillos" separados. Cada vez que evites un gasto hormiga, muévelo a tu meta. Verás cómo crece tu fondo sin darte cuenta.</p>
+                    </div>
+                </div>
+
+                <!-- Right: Pinned Phone Mockup -->
+                <div class="hidden lg:block relative h-full">
+                    <div class="sticky top-24 w-full flex justify-center items-center h-[700px] phone-pinned-container">
+                        
+                        <!-- Glowing aura behind phone -->
+                        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[500px] bg-migajero-600/30 blur-[100px] rounded-full transition-colors duration-1000 phone-glow"></div>
+                        
+                        <!-- Phone Mockup -->
+                        <div class="relative w-[320px] h-[650px] bg-[#05000c] rounded-[3rem] border-[8px] border-white/10 shadow-2xl overflow-hidden z-10 flex flex-col">
+                            <!-- Notch -->
+                            <div class="absolute top-0 inset-x-0 h-6 bg-white/10 w-32 mx-auto rounded-b-2xl z-50 backdrop-blur-md"></div>
+                            
+                            <!-- Phone Screen UI: Crossfading based on scroll -->
+                            <div class="relative flex-1 w-full h-full bg-[#0a0118]">
+                                
+                                <!-- Screen 1 (Input) -->
+                                <div class="absolute inset-0 p-6 pt-16 phone-screen screen-1 transition-opacity duration-500 flex flex-col items-center justify-center bg-mesh">
+                                    <h4 class="text-gray-400 font-bold mb-4">Nuevo Gasto</h4>
+                                    <div class="text-5xl font-black text-white mb-10 text-center">S/ 45<span class="text-gray-600">.00</span></div>
+                                    <div class="grid grid-cols-3 gap-3 w-full max-w-[250px]">
+                                        <div class="aspect-square bg-white/5 rounded-xl flex flex-col items-center justify-center gap-1 hover:bg-migajero-500/20 text-white cursor-pointer border border-white/5"><i class="ph-fill ph-hamburger text-2xl"></i><span class="text-[10px]">Comida</span></div>
+                                        <div class="aspect-square bg-white/5 rounded-xl flex flex-col items-center justify-center gap-1 hover:bg-migajero-500/20 text-white cursor-pointer border border-white/5"><i class="ph-fill ph-taxi text-2xl"></i><span class="text-[10px]">Transp.</span></div>
+                                        <div class="aspect-square bg-white/5 rounded-xl flex flex-col items-center justify-center gap-1 hover:bg-migajero-500/20 text-white cursor-pointer border border-white/5"><i class="ph-fill ph-storefront text-2xl"></i><span class="text-[10px]">Bodega</span></div>
+                                    </div>
+                                    <button class="mt-10 w-full max-w-[250px] py-4 rounded-full bg-migajero-600 text-white font-bold shadow-[0_0_20px_rgba(124,58,237,0.5)]">Guardar</button>
+                                </div>
+
+                                <!-- Screen 2 (Charts) -->
+                                <div class="absolute inset-0 p-6 pt-16 phone-screen screen-2 opacity-0 transition-opacity duration-500 flex flex-col">
+                                    <h4 class="text-gray-400 font-bold mb-6 text-center">Tu Mes en Resumen</h4>
+                                    
+                                    <!-- Donut Chart Simulation -->
+                                    <div class="w-48 h-48 mx-auto rounded-full border-[16px] border-white/5 relative flex items-center justify-center mb-8">
+                                        <div class="absolute inset-0 rounded-full border-[16px] border-migajero-500 border-r-transparent border-b-transparent transform rotate-45 shadow-[0_0_30px_rgba(124,58,237,0.3)]"></div>
+                                        <div class="absolute inset-0 rounded-full border-[16px] border-pink-500 border-l-transparent border-t-transparent border-b-transparent transform -rotate-12"></div>
+                                        <div class="text-center">
+                                            <span class="block text-xs text-gray-500 uppercase tracking-widest">Gastado</span>
+                                            <span class="block text-xl font-black text-white">S/ 840</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-3">
+                                        <div class="flex justify-between items-center text-sm"><div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-migajero-500"></span><span class="text-gray-300">Antojos y Salidas</span></div><span class="font-bold">45%</span></div>
+                                        <div class="flex justify-between items-center text-sm"><div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-pink-500"></span><span class="text-gray-300">Supermercado</span></div><span class="font-bold">30%</span></div>
+                                        <div class="flex justify-between items-center text-sm"><div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white/20"></span><span class="text-gray-300">Servicios</span></div><span class="font-bold">25%</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Screen 3 (Goals) -->
+                                <div class="absolute inset-0 p-6 pt-16 phone-screen screen-3 opacity-0 transition-opacity duration-500 flex flex-col">
+                                    <h4 class="text-white font-black text-2xl mb-8">Tus Metas</h4>
+                                    
+                                    <div class="bg-gradient-to-br from-migajero-600/30 to-purple-800/30 border border-white/10 rounded-2xl p-5 mb-4 relative overflow-hidden">
+                                        <i class="ph-fill ph-airplane text-4xl text-white/10 absolute right-4 bottom-4"></i>
+                                        <p class="text-sm font-bold text-gray-300 mb-1">Viaje a Máncora</p>
+                                        <p class="text-xl font-black text-white mb-4">S/ 450 <span class="text-sm font-normal text-gray-500">/ S/ 1000</span></p>
+                                        <div class="w-full bg-black/50 rounded-full h-2">
+                                            <div class="bg-migajero-400 h-2 rounded-full w-[45%] shadow-[0_0_10px_rgba(167,139,250,0.8)]"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-white/5 border border-white/10 rounded-2xl p-5 mb-4 relative overflow-hidden">
+                                        <i class="ph-fill ph-laptop text-4xl text-white/5 absolute right-4 bottom-4"></i>
+                                        <p class="text-sm font-bold text-gray-300 mb-1">Nueva Laptop</p>
+                                        <p class="text-xl font-black text-white mb-4">S/ 1,200 <span class="text-sm font-normal text-gray-500">/ S/ 3500</span></p>
+                                        <div class="w-full bg-black/50 rounded-full h-2">
+                                            <div class="bg-white h-2 rounded-full w-[35%]"></div>
+                                        </div>
+                                    </div>
+
+                                    <button class="mt-auto w-full py-3 rounded-xl border border-dashed border-white/20 text-gray-400 font-bold hover:bg-white/5 flex items-center justify-center gap-2">
+                                        <i class="ph-bold ph-plus"></i> Nueva Meta
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Community (Infinite Row) -->
+    <section id="testimonials" class="py-24 relative overflow-hidden border-y border-white/5">
+        <div class="absolute inset-0 bg-gradient-radial from-migajero-900/40 to-transparent opacity-50"></div>
+        
+        <div class="text-center mb-16 relative z-10">
+            <h2 class="text-3xl md:text-5xl font-black tracking-tight text-white">
+                La gente lo <span class="text-migajero-400 italic">aprueba</span>
+            </h2>
+        </div>
+
+        <div class="marquee-container flex">
+            <!-- Primera pista del marquee -->
+            <div class="marquee-content gap-6 px-3" style="animation-duration: 40s;">
+                <!-- Testimonial 1 -->
+                <div class="w-[350px] bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-2xl shrink-0">
+                    <div class="flex text-migajero-400 mb-4"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></div>
+                    <p class="text-gray-300 text-sm mb-6 leading-relaxed">"Literalmente me di cuenta de que gastaba 200 lucas en puras galletas y gaseosas al mes en la bodega. Migajero me abrió los ojos. 10/10."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs border border-white/20">CM</div>
+                        <div><p class="font-bold text-white text-sm">Carlos M.</p><p class="text-xs text-gray-500">Diseñador, Lima</p></div>
+                    </div>
+                </div>
+                <!-- Testimonial 2 -->
+                <div class="w-[350px] bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-2xl shrink-0">
+                    <div class="flex text-migajero-400 mb-4"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></div>
+                    <p class="text-gray-300 text-sm mb-6 leading-relaxed">"Lo uso para separar la plata de mi chamba y mis gastos personales. El diseño oscuro está bravazo, no parece un Excel aburrido de banco."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-500 to-orange-400 flex items-center justify-center font-bold text-white text-xs border border-white/20">AV</div>
+                        <div><p class="font-bold text-white text-sm">Andrea V.</p><p class="text-xs text-gray-500">Freelancer, Arequipa</p></div>
+                    </div>
+                </div>
+                <!-- Testimonial 3 -->
+                <div class="w-[350px] bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-2xl shrink-0">
+                    <div class="flex text-migajero-400 mb-4"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></div>
+                    <p class="text-gray-300 text-sm mb-6 leading-relaxed">"Esperando que saquen la versión full. Hasta ahora el MVP está súper rápido. Lo de los bolsillos para metas es justo lo que necesitaba."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-teal-500 flex items-center justify-center font-bold text-white text-xs border border-white/20">LF</div>
+                        <div><p class="font-bold text-white text-sm">Luis F.</p><p class="text-xs text-gray-500">Estudiante, Cusco</p></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Segunda pista duplicada para el bucle infinito -->
+            <div class="marquee-content gap-6 px-3" aria-hidden="true" style="animation-duration: 40s;">
+                <!-- Testimonial 1 -->
+                <div class="w-[350px] bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-2xl shrink-0">
+                    <div class="flex text-migajero-400 mb-4"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></div>
+                    <p class="text-gray-300 text-sm mb-6 leading-relaxed">"Literalmente me di cuenta de que gastaba 200 lucas en puras galletas y gaseosas al mes en la bodega. Migajero me abrió los ojos. 10/10."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs border border-white/20">CM</div>
+                        <div><p class="font-bold text-white text-sm">Carlos M.</p><p class="text-xs text-gray-500">Diseñador, Lima</p></div>
+                    </div>
+                </div>
+                <!-- Testimonial 2 -->
+                <div class="w-[350px] bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-2xl shrink-0">
+                    <div class="flex text-migajero-400 mb-4"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></div>
+                    <p class="text-gray-300 text-sm mb-6 leading-relaxed">"Lo uso para separar la plata de mi chamba y mis gastos personales. El diseño oscuro está bravazo, no parece un Excel aburrido de banco."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-500 to-orange-400 flex items-center justify-center font-bold text-white text-xs border border-white/20">AV</div>
+                        <div><p class="font-bold text-white text-sm">Andrea V.</p><p class="text-xs text-gray-500">Freelancer, Arequipa</p></div>
+                    </div>
+                </div>
+                <!-- Testimonial 3 -->
+                <div class="w-[350px] bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-2xl shrink-0">
+                    <div class="flex text-migajero-400 mb-4"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></div>
+                    <p class="text-gray-300 text-sm mb-6 leading-relaxed">"Esperando que saquen la versión full. Hasta ahora el MVP está súper rápido. Lo de los bolsillos para metas es justo lo que necesitaba."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-teal-500 flex items-center justify-center font-bold text-white text-xs border border-white/20">LF</div>
+                        <div><p class="font-bold text-white text-sm">Luis F.</p><p class="text-xs text-gray-500">Estudiante, Cusco</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section id="download" class="py-32 relative overflow-hidden flex justify-center items-center">
+        <!-- Massive bottom glow -->
+        <div class="absolute bottom-[-20%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-migajero-600 rounded-full blur-[150px] opacity-30 pointer-events-none"></div>
+
+        <div class="max-w-4xl mx-auto px-4 text-center relative z-10">
+            <h2 class="text-5xl md:text-7xl font-black text-white mb-8 tracking-tighter">
+                Empieza hoy.<br/>Es <span class="text-gradient-purple">Gratis.</span>
+            </h2>
+            <p class="text-xl text-gray-400 mb-12 max-w-xl mx-auto font-medium">
+                Únete a la beta cerrada y sé de los primeros en experimentar la revolución financiera pensada para peruanos.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-6 justify-center items-center">
+                <a href="#" class="group relative inline-flex items-center justify-center px-10 py-5 text-lg font-bold rounded-full text-migajero-950 bg-white overflow-hidden transition-all hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)] w-full sm:w-auto">
+                    <i class="ph-fill ph-apple-logo mr-3 text-3xl"></i>
+                    <div class="text-left leading-none">
+                        <span class="block text-[10px] uppercase text-gray-500 mb-1">Descárgalo en la</span>
+                        <span>App Store</span>
+                    </div>
+                </a>
+                
+                <a href="#" class="group relative inline-flex items-center justify-center px-10 py-5 text-lg font-bold rounded-full text-white bg-white/5 border border-white/10 hover:bg-white/10 transition-all hover:scale-105 w-full sm:w-auto">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/d/d0/Google_Play_Arrow_logo.svg" alt="Play Store" class="w-8 h-8 mr-3 opacity-80 group-hover:opacity-100 transition-opacity">
+                    <div class="text-left leading-none">
+                        <span class="block text-[10px] uppercase text-gray-400 mb-1">Disponible en</span>
+                        <span>Google Play</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Minimalist Footer -->
+    <footer class="border-t border-white/5 pt-12 pb-8 relative z-10">
+        <div class="max-w-5xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-2">
+                <span class="font-black text-xl tracking-tighter text-white">MIGAJERO</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-gray-400 font-bold">BETA</span>
+            </div>
+            
+            <div class="flex gap-6 text-sm font-medium text-gray-500">
+                <a href="#" class="hover:text-white transition-colors">Términos</a>
+                <a href="#" class="hover:text-white transition-colors">Privacidad</a>
+                <a href="#" class="hover:text-white transition-colors">Instagram</a>
+                <a href="#" class="hover:text-white transition-colors">TikTok</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Initialize Lenis for Smooth Scrolling
+            const lenis = new Lenis({
+                duration: 1.2,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // https://www.desmos.com/calculator/brs54l4xou
+                direction: 'vertical',
+                gestureDirection: 'vertical',
+                smooth: true,
+                mouseMultiplier: 1,
+                smoothTouch: false,
+                touchMultiplier: 2,
+                infinite: false,
+            });
+
+            function raf(time) {
+                lenis.raf(time);
+                requestAnimationFrame(raf);
+            }
+            requestAnimationFrame(raf);
+
+            // Connect GSAP to Lenis
+            gsap.registerPlugin(ScrollTrigger);
+            
+            // Update ScrollTrigger on Lenis scroll
+            lenis.on('scroll', ScrollTrigger.update);
+            gsap.ticker.add((time)=>{ lenis.raf(time * 1000) });
+            gsap.ticker.lagSmoothing(0);
+
+            // 2. Hero 3D Animation (Flattens on scroll)
+            const heroTl = gsap.timeline({
+                scrollTrigger: {
+                    trigger: ".perspective-container",
+                    start: "top top",
+                    end: "bottom center",
+                    scrub: 1 // smooth scrubbing
+                }
+            });
+
+            heroTl.to(".hero-dashboard", {
+                rotateX: 0,
+                rotateY: 0,
+                rotateZ: 0,
+                scale: 1,
+                boxShadow: "0 20px 40px -20px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.05)",
+                y: -50,
+                ease: "none"
+            });
+
+            // Hero Elements Entrance
+            gsap.from(".hero-element", {
+                y: 30, opacity: 0, duration: 1, stagger: 0.2, ease: "power4.out", delay: 0.2
+            });
+            gsap.from(".hero-dashboard", {
+                y: 100, opacity: 0, duration: 1.5, ease: "power4.out", delay: 0.5
+            });
+
+            // 3. Bento Box Interactive Glow (Stripe Effect)
+            document.getElementById("bento-container").onmousemove = e => {
+                for(const card of document.getElementsByClassName("glow-card")) {
+                    const rect = card.getBoundingClientRect(),
+                          x = e.clientX - rect.left,
+                          y = e.clientY - rect.top;
+
+                    card.style.setProperty("--mouse-x", `${x}px`);
+                    card.style.setProperty("--mouse-y", `${y}px`);
+                }
+            };
+
+            // Bento entrance animation
+            gsap.from(".glow-card", {
+                scrollTrigger: { trigger: "#features", start: "top 70%" },
+                y: 50, opacity: 0, duration: 0.8, stagger: 0.1, ease: "power3.out"
+            });
+
+            // 4. Sticky Scroll Logic (Apple-style Scroll-jacking)
+            const stickyTexts = document.querySelectorAll('.step-text');
+            const screens = ['.screen-1', '.screen-2', '.screen-3'];
+            const phoneGlow = document.querySelector('.phone-glow');
+            const glowColors = ['bg-migajero-600/30', 'bg-pink-600/30', 'bg-blue-600/30'];
+
+            stickyTexts.forEach((text, i) => {
+                ScrollTrigger.create({
+                    trigger: text,
+                    start: "top center",
+                    end: "bottom center",
+                    onEnter: () => activateStep(i),
+                    onEnterBack: () => activateStep(i),
+                });
+            });
+
+            function activateStep(index) {
+                // Dim all text, highlight active
+                stickyTexts.forEach((el, i) => {
+                    el.style.opacity = (i === index) ? '1' : '0.2';
+                });
+
+                // Hide all screens, show active
+                screens.forEach((selector, i) => {
+                    const screen = document.querySelector(selector);
+                    if(screen) screen.style.opacity = (i === index) ? '1' : '0';
+                });
+
+                // Change glow color
+                if(phoneGlow) {
+                    phoneGlow.className = `absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[500px] blur-[100px] rounded-full transition-colors duration-1000 phone-glow ${glowColors[index]}`;
+                }
+            }
+
+            // Navbar Blurring on Scroll
+            const navbar = document.getElementById('navbar');
+            lenis.on('scroll', (e) => {
+                if(e.scroll > 50) {
+                    navbar.classList.remove('py-6');
+                    navbar.classList.add('py-2');
+                } else {
+                    navbar.classList.add('py-6');
+                    navbar.classList.remove('py-2');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
